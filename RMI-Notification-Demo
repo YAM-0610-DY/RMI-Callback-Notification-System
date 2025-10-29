@@ -1,0 +1,88 @@
+import java.rmi.*;
+import java.util.*;
+
+public interface ServerInterface extends Remote {
+    void registerClient(ClientInterface client) throws RemoteException;
+    void sendUpdate(String message) throws RemoteException;
+}
+
+
+import java.rmi.*;
+
+public interface ClientInterface extends Remote {
+    void notifyUpdate(String message) throws RemoteException;
+}
+
+import java.rmi.*;
+import java.rmi.server.*;
+import java.util.*;
+
+public class ServerImplementation extends UnicastRemoteObject implements ServerInterface {
+    private List<ClientInterface> clients;
+
+    protected ServerImplementation() throws RemoteException {
+        clients = new ArrayList<>();
+    }
+
+    @Override
+    public void registerClient(ClientInterface client) throws RemoteException {
+        clients.add(client);
+        System.out.println("Client registered.");
+        client.notifyUpdate("Welcome! You are now registered with the server.");
+    }
+
+    @Override
+    public void sendUpdate(String message) throws RemoteException {
+        System.out.println("Sending update to clients...");
+        for (ClientInterface client : clients) {
+            client.notifyUpdate(message);
+        }
+    }
+}
+
+import java.rmi.*;
+import java.rmi.server.*;
+
+public class ClientImplementation extends UnicastRemoteObject implements ClientInterface {
+    protected ClientImplementation() throws RemoteException {
+        super();
+    }
+
+    @Override
+    public void notifyUpdate(String message) throws RemoteException {
+        System.out.println("Received update: " + message);
+    }
+}
+
+import java.rmi.*;
+import java.rmi.registry.*;
+
+public class ServerMain {
+    public static void main(String[] args) {
+        try {
+            ServerImplementation server = new ServerImplementation();
+            LocateRegistry.createRegistry(1099);
+            Naming.rebind("rmi://localhost/Server", server);
+            System.out.println("Server is running...");
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+}
+
+
+import java.rmi.*;
+
+public class ClientMain {
+    public static void main(String[] args) {
+        try {
+            ServerInterface server = (ServerInterface) Naming.lookup("rmi://localhost/Server");
+            ClientInterface client = new ClientImplementation();
+
+            server.registerClient(client);
+            System.out.println("Client registered. Waiting for updates...");
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+}
